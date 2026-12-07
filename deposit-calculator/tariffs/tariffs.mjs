@@ -199,8 +199,6 @@ function render(currencyChanged = false, selected = null) {
         option.setAttribute('aria-selected', String(option.value === trigger.value));
       }
     }
-    document.querySelector('#frequency-options small').hidden = !yuan;
-    document.querySelector('#currency-options small').hidden = frequency.value !== 'maturity';
     document.querySelector('caption').textContent = 'Срок вклада и годовые ставки ' + (yuan ? 'в юанях' : 'в рублях');
   }
   const atMaturity = (filters ? frequency.value : payout.querySelector(':checked').value) === 'maturity';
