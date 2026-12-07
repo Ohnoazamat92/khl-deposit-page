@@ -78,7 +78,8 @@ function updateRows(rows, currencyChanged) {
     const overlay = document.createElement('table');
     overlay.className = 'rate-table previous-rates';
     overlay.setAttribute('aria-hidden', 'true');
-    overlay.style.top = (oldBody.top - oldViewport.top) + 'px';
+    const overlayTop = currencyChanged ? body.getBoundingClientRect().top : oldBody.top;
+    overlay.style.top = (overlayTop - oldViewport.top) + 'px';
     const outgoing = overlay.createTBody();
     if (currencyChanged) outgoing.append(...previous.values());
     else outgoing.append(previous.values().next().value);
@@ -86,7 +87,9 @@ function updateRows(rows, currencyChanged) {
     if (!currencyChanged) {
       overlay.animate({transform: ['translateY(0)', `translateY(${-shift}px)`]}, timing);
     }
-    const exit = overlay.animate({opacity: [1, 0]}, currencyChanged ? timing : fast);
+    const exit = currencyChanged
+      ? overlay.animate({opacity: [1, 0]}, timing)
+      : overlay.animate([{opacity: 1}, {opacity: 0, offset: 0.25}, {opacity: 0}], timing);
     exit.onfinish = () => overlay.remove();
   }
   if (currencyChanged) {
@@ -99,7 +102,8 @@ function updateRows(rows, currencyChanged) {
   for (const row of body.rows) {
     const oldRow = previous.get(row.cells[0].textContent);
     if (!oldRow) {
-      row.animate({opacity: [0, 1]}, timing);
+      // Показываем первый месяц, когда под заголовком уже хватает места для цифр.
+      row.animate([{opacity: 0}, {opacity: 0, offset: 0.75}, {opacity: 1}], timing);
       continue;
     }
     const cell = row.cells[1];
@@ -112,8 +116,8 @@ function updateRows(rows, currencyChanged) {
     const value = document.createElement('span');
     value.append(...cell.childNodes);
     cell.append(oldValue, value);
-    oldValue.animate({opacity: [1, 0]}, fast).onfinish = () => oldValue.remove();
-    value.animate({opacity: [0, 1]}, fast);
+    oldValue.animate({opacity: [1, 0, 0]}, {...fast, fill: 'forwards'}).onfinish = () => oldValue.remove();
+    value.animate({opacity: [0, 0, 1]}, fast);
   }
 }
 

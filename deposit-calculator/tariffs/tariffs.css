@@ -78,6 +78,9 @@ h1 {font:500 clamp(30px,3.8vw,44px)/1.12 TSans,Arial,sans-serif;text-align:cente
 }
 .filtered {padding-top:35px}
 .filtered .table-viewport {position:relative;overflow:clip;overflow-anchor:none}
+/* Общие границы таблицы не перемещаются вместе с tbody в Chrome. */
+.filtered .rate-table {border-collapse:separate;border-spacing:0}
+.filtered .rate-table tbody tr + tr > * {border-top:1px solid #0010241f}
 .filtered thead {position:relative;z-index:1;background:white;box-shadow:inset 0 -1px #0010241f;border:0}
 .previous-rates {position:absolute;left:0;pointer-events:none}
 .previous-value {position:absolute;pointer-events:none}
