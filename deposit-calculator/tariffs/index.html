@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Процентные ставки по вкладу</title>
+  <link rel="stylesheet" href="tariffs.css?v=f77ac848e4">
+</head>
+<body>
+  <header class="site-header page-width">
+    <a class="brand" href="https://www.tbank.ru/" aria-label="Т-Банк"><img src="bank-logo.svg" width="29" height="34" alt=""></a>
+    <nav class="sections" aria-label="Разделы банка">
+      <a href="https://www.tbank.ru/">Частным лицам</a><a href="https://www.tbank.ru/business/">Бизнесу</a><a href="https://www.tbank.ru/tinkoff-premium/">Премиум</a><a href="https://www.tbank.ru/about/">Еще</a>
+    </nav>
+    <span class="search" aria-hidden="true"><img src="search.svg" width="24" height="24" alt=""></span>
+    <a class="account" href="https://www.tbank.ru/login/" aria-label="Личный кабинет"><img src="profile.svg" width="24" height="24" alt=""><span>Личный кабинет</span></a>
+  </header>
+  <main class="page-width">
+    <nav class="crumbs" aria-label="Навигационная цепочка"><a href="../">Вклады</a><img src="../assets/chevron.svg" alt="" width="12" height="12"><span aria-current="page">Тарифы</span></nav>
+    <h1>Процентные ставки по вкладу, годовых</h1>
+    <section class="rate-panel" aria-label="Ставки по рублёвому вкладу">
+      <div class="payout-row" hidden>
+      <span class="payout-prefix" hidden>Выплата процентов</span>
+      <fieldset class="payout">
+        <legend class="visually-hidden">Когда получать проценты</legend>
+        <label><input type="radio" name="payout" value="maturity" checked><span>Получать проценты в конце срока</span></label>
+        <label><input type="radio" name="payout" value="monthly"><span>Каждый месяц</span></label>
+      </fieldset>
+      </div>
+      <div class="rate-filters" hidden>
+        <div class="filter-selects">
+          <label><span class="visually-hidden">Когда получать проценты</span>
+            <select id="payout-filter"><option value="maturity">Выплата в конце срока</option><option value="monthly">Выплата каждый месяц</option></select>
+          </label>
+          <label><span class="visually-hidden">Валюта вклада</span>
+            <select id="currency-filter"><option value="RUB">В рублях</option><option value="CNY">В юанях</option></select>
+          </label>
+        </div>
+        <div class="topup-filter">
+          <label><input id="topup-filter" type="checkbox" role="switch">Пополнять вклад в течение срока</label>
+          <button type="button" class="hint-button" aria-label="Условия пополнения" popovertarget="topup-hint"><img src="toggle-hint.svg" width="16" height="16" alt=""></button>
+          <div id="topup-hint" popover></div>
+        </div>
+      </div>
+      <div class="table-viewport">
+      <table class="rate-table">
+        <caption class="visually-hidden">Срок вклада и годовые ставки в рублях</caption>
+        <thead>
+          <tr>
+            <th scope="col">Срок в месяцах</th>
+            <th scope="col">Непополняемый вклад<small id="fixed-term"></small></th>
+            <th scope="col">Пополняемый вклад<small id="flex-term"></small></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      </div>
+    </section>
+    <a class="open-deposit" href="../?variant=auto">Открыть вклад</a>
+  </main>
+  <script type="module" src="tariffs.mjs?v=6fbf78ff2b"></script>
+</body>
+</html>
