@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Прототипы вкладов · Сбережения</title>
+  <title>Каталог прототипов · Сбережения</title>
   <link rel="icon" href="../deposit-calculator/tariffs/bank-logo.svg">
-  <link rel="stylesheet" href="catalog.css">
+  <link rel="stylesheet" href="catalog.css?v=2">
 </head>
 <body>
   <header>
@@ -15,13 +15,52 @@
     </div>
   </header>
   <main class="wrap">
-    <h1>Прототипы вкладов</h1>
+    <h1>Каталог прототипов</h1>
     <nav aria-label="Показать прототипы">
       <button type="button" aria-pressed="true" data-group="all">Все</button>
+      <button type="button" aria-pressed="false" data-group="accounts">Счета</button>
+      <button type="button" aria-pressed="false" data-group="radio">Радио</button>
+      <button type="button" aria-pressed="false" data-group="winter">Снеговик и ёлка</button>
       <button type="button" aria-pressed="false" data-group="deposit">Выплата в конце срока</button>
       <button type="button" aria-pressed="false" data-group="khl">КХЛ</button>
     </nav>
     <div class="grid">
+      <article data-group="accounts">
+        <div class="preview scene"><img src="previews/account.jpg" alt=""></div>
+        <h2><a href="https://ohnoazamat92.github.io/savings-account-migration-prototype/prototypes/account-migration/">Переход на новый накопительный счёт</a></h2>
+        <p>8 сценариев <time datetime="2026-11-20">20 ноября 2026</time></p>
+        <button class="copy" aria-label="Скопировать ссылку «Переход на новый накопительный счёт»" title="Скопировать ссылку"></button>
+      </article>
+      <article data-group="radio">
+        <div class="preview scene"><img src="previews/radio.jpg" alt=""></div>
+        <h2><a href="https://ohnoazamat92.github.io/savings-snowman-prototype/capybara-radio.html">Зимнее радио с капибарой</a></h2>
+        <p>Плеер <time datetime="2026-11-30">30 ноября 2026</time></p>
+        <button class="copy" aria-label="Скопировать ссылку «Зимнее радио с капибарой»" title="Скопировать ссылку"></button>
+      </article>
+      <article data-group="winter">
+        <div class="preview scene"><img src="previews/snowman.jpg" alt=""></div>
+        <h2><a href="https://ohnoazamat92.github.io/savings-snowman-prototype/">Лендинг со снеговиком</a></h2>
+        <p>Вход в игру <time datetime="2026-11-30">30 ноября 2026</time></p>
+        <button class="copy" aria-label="Скопировать ссылку «Лендинг со снеговиком»" title="Скопировать ссылку"></button>
+      </article>
+      <article data-group="radio">
+        <div class="preview scene"><img src="previews/widget.jpg" alt=""></div>
+        <h2><a href="https://ohnoazamat92.github.io/savings-snowman-prototype/radio-widget.html">Виджет зимнего радио</a></h2>
+        <p>На лендинге <time datetime="2026-11-30">30 ноября 2026</time></p>
+        <button class="copy" aria-label="Скопировать ссылку «Виджет зимнего радио»" title="Скопировать ссылку"></button>
+      </article>
+      <article data-group="winter">
+        <div class="preview scene"><img src="previews/game.jpg" alt=""></div>
+        <h2><a href="https://ohnoazamat92.github.io/savings-snowman-prototype/sphere-game.html">Saving Survivors</a></h2>
+        <p>Игра со снеговиком <time datetime="2026-11-25">25 ноября 2026</time></p>
+        <button class="copy" aria-label="Скопировать ссылку «Saving Survivors»" title="Скопировать ссылку"></button>
+      </article>
+      <article data-group="winter">
+        <div class="preview scene"><img src="previews/tree.jpg" alt=""></div>
+        <h2><a href="https://ohnoazamat92.github.io/savings-snowman-prototype/wish-tree.html">Ёлка желаний</a></h2>
+        <p>Интерактивная ёлка <time datetime="2026-11-25">25 ноября 2026</time></p>
+        <button class="copy" aria-label="Скопировать ссылку «Ёлка желаний»" title="Скопировать ссылку"></button>
+      </article>
       <article data-group="deposit">
         <div class="preview mint"><img src="previews/rates.png" alt=""></div>
         <h2><a href="../deposit-calculator/tariffs/">Тарифы по вкладу</a></h2>

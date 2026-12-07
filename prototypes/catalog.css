@@ -55,6 +55,8 @@ article { position: relative; container-type: inline-size }
 }
 [data-group=khl] .preview { align-items: center; padding-top: 0 }
 [data-group=khl] .preview img { padding: 3.5%; width: 80% }
+.preview.scene { padding: 0; background: #f2f4f7 }
+.scene img { width: 100%; height: 100%; object-fit: cover; padding: 0; border-radius: 0; box-shadow: none }
 h2 { margin: 18px 56px 0 0; font-size: clamp(20px, 2vw, 24px); line-height: 1.2 }
 a { color: inherit; text-decoration: none }
 a::before { content: ""; position: absolute; inset: 0; border-radius: 24px }
