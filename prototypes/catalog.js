@@ -27,7 +27,6 @@ async function copyLink(url) {
   }
 }
 
-document.querySelector('#share').addEventListener('click', () => copyLink(new URL('./', location.href).href));
 for (const card of cards) {
   card.querySelector('.copy').addEventListener('click', () => copyLink(card.querySelector('a').href));
 }

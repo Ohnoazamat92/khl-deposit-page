@@ -12,13 +12,9 @@
 * { box-sizing: border-box }
 body { margin: 0; color: #26272a; font: 15px/1.4 Unica, Arial, sans-serif }
 .wrap { width: min(1104px, 100% - 64px); margin-inline: auto }
-header { border-bottom: 1px solid #e9ebee }
-.bar, .brand, button, nav, p { display: flex; align-items: center }
-.bar { height: 76px; justify-content: space-between }
-.brand { gap: 12px; font: 500 21px/1.2 TSans, sans-serif }
+button, nav, p { display: flex; align-items: center }
 button { font: inherit; border: none; color: inherit; background: #f2f4f7; cursor: pointer; justify-content: center }
-#share { gap: 8px; padding: 0 16px; min-height: 40px; border-radius: 12px }
-.link-icon, .copy::before {
+.copy::before {
   content: "";
   width: 20px;
   height: 20px;
@@ -78,10 +74,6 @@ time::before { content: "·"; margin: 0 8px }
 }
 @media (max-width: 760px) {
   .wrap { width: min(540px, 100% - 32px) }
-  .bar { height: 64px }
-  .brand { font-size: 18px; gap: 8px }
-  .brand img { width: 24px }
-  #share { font-size: 13px; padding: 0 10px; gap: 6px }
   main { padding-block: 32px 48px }
   nav { margin: 20px 0 24px; gap: 6px }
   nav button { padding: 0 12px; font-size: 14px }
@@ -92,5 +84,4 @@ time::before { content: "·"; margin: 0 8px }
 }
 @media (max-width: 359px) {
   nav button { padding: 0 9px; font-size: 13px }
-  #share { width: 44px; font-size: 0; gap: 0 }
 }
