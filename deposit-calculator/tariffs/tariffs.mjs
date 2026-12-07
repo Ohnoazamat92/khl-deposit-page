@@ -27,7 +27,18 @@ const controls = document.querySelector('.rate-filters');
 const frequency = document.querySelector('#payout-filter');
 const currency = document.querySelector('#currency-filter');
 const topUp = document.querySelector('#topup-filter');
+const picker = document.querySelector('.frequency-picker');
+const menu = document.querySelector('#frequency-options');
+const options = [...menu.querySelectorAll('[role="option"]')];
+const maturityOption = menu.querySelector('[value="maturity"]');
 let preferred = frequency.value;
+
+function setMenuOpen(open) {
+  menu.hidden = !open;
+  frequency.setAttribute('aria-expanded', String(open));
+  if (open) menu.querySelector('[aria-selected="true"]').focus({preventScroll: true});
+}
+
 if (centered) {
   document.querySelector('.rate-panel').classList.add('centered');
   document.querySelector('.payout-prefix').hidden = false;
@@ -43,10 +54,36 @@ if (filters) {
   header.deleteCell(2);
   header.cells[0].textContent = 'Срок вклада';
   header.cells[1].textContent = 'Ставка';
-  controls.addEventListener('change', event => {
-    if (event.target === frequency) preferred = frequency.value;
-    render(event.target === currency);
+  controls.addEventListener('change', event => render(event.target === currency));
+  frequency.addEventListener('click', () => setMenuOpen(menu.hidden));
+  picker.addEventListener('keydown', event => {
+    if (!menu.hidden && (event.key === 'Escape' || (event.key === 'Tab' && event.shiftKey))) {
+      event.preventDefault();
+      setMenuOpen(false);
+      frequency.focus();
+      return;
+    }
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    if (menu.hidden) return setMenuOpen(true);
+    const available = options.filter(option => !option.disabled);
+    const next = event.key === 'Home' ? available[0] : event.key === 'End'
+      ? available.at(-1) : available.find(option => option !== document.activeElement);
+    next?.focus();
   });
+  for (const option of options) {
+    option.addEventListener('click', () => {
+      if (currency.value === 'RUB') preferred = option.value;
+      setMenuOpen(false);
+      frequency.focus({preventScroll: true});
+      if (option.value !== frequency.value) render();
+    });
+  }
+  function closeOutside(event) {
+    if (!menu.hidden && !picker.contains(event.target)) setMenuOpen(false);
+  }
+  document.addEventListener('pointerdown', closeOutside);
+  document.addEventListener('focusin', closeOutside);
 }
 
 const viewport = document.querySelector('.table-viewport');
@@ -139,7 +176,12 @@ function render(currencyChanged = false) {
   const yuan = filters && currency.value === 'CNY';
   if (filters) {
     frequency.value = yuan ? 'monthly' : preferred;
-    frequency.disabled = yuan;
+    frequency.textContent = frequency.value === 'monthly' ? 'Выплата каждый месяц' : 'Выплата в конце срока';
+    maturityOption.disabled = yuan;
+    maturityOption.querySelector('small').hidden = !yuan;
+    for (const option of options) {
+      option.setAttribute('aria-selected', String(option.value === frequency.value));
+    }
     document.querySelector('caption').textContent = 'Срок вклада и годовые ставки ' + (yuan ? 'в юанях' : 'в рублях');
   }
   const atMaturity = (filters ? frequency.value : payout.querySelector(':checked').value) === 'maturity';
