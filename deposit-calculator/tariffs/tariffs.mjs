@@ -1,3 +1,6 @@
+import {blur} from './vendor/torph-0.2.0/blur.mjs';
+import {TextMorph} from './vendor/torph-0.2.0/index.mjs';
+
 // ТПД 3.0 от 26.11.2026. Ставки ежемесячной выплаты в рублях, % годовых.
 // Интервал, непополняемый вклад, пополняемый вклад. На 1 месяц доступен только непополняемый вклад.
 const monthlyRates = [
@@ -49,75 +52,86 @@ if (filters) {
 const viewport = document.querySelector('.table-viewport');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const timing = {duration: 300, easing: 'cubic-bezier(0.2, 0, 0.4, 0.9)'};
-const fast = {...timing, duration: 150};
+const morphs = new WeakMap();
+const textOptions = {
+  locale: 'ru-RU',
+  duration: timing.duration,
+  ease: timing.easing,
+  // Для чисел используем тот же Blur, что и для текста, без барабана цифр.
+  plugins: [{...blur({amount: '0.12em', rise: '0.3em', stagger: 0}), claim: () => false}],
+};
 
-function updateRows(rows, currencyChanged) {
-  if (!filters || !body.rows.length) {
-    body.replaceChildren(rows);
-    return;
+function updateText(cell, text) {
+  let morph = morphs.get(cell);
+  if (!morph) {
+    const element = document.createElement('span');
+    cell.append(element);
+    morph = new TextMorph({element, ...textOptions});
+    morphs.set(cell, morph);
   }
-  const oldViewport = viewport.getBoundingClientRect();
+  cell.dataset.value = text;
+  morph.update(text);
+}
+
+function updateFilteredRows(rates, atMaturity, currencyChanged) {
+  const oldCount = body.rows.length;
+  const animate = oldCount > 0 && !reducedMotion.matches;
+  const before = viewport.getBoundingClientRect();
   const oldBody = body.getBoundingClientRect();
-  viewport.getAnimations({subtree: true}).forEach(animation => animation.cancel());
-  viewport.querySelectorAll('.previous-rates, .previous-value').forEach(node => node.remove());
-  if (reducedMotion.matches) {
-    body.replaceChildren(rows);
-    return;
-  }
+  // Torph сам прерывает замену символов. Останавливаем только движение строк.
+  viewport.getAnimations().forEach(animation => animation.cancel());
+  body.getAnimations().forEach(animation => animation.cancel());
+  viewport.querySelector('.previous-rates')?.remove();
 
-  const previous = new Map(Array.from(body.rows, row => [row.cells[0].textContent, row]));
-  body.replaceChildren(rows);
-  const newHeight = viewport.getBoundingClientRect().height;
-  const shift = oldBody.bottom - body.getBoundingClientRect().bottom;
-  if (oldViewport.height !== newHeight) {
-    viewport.animate({height: [oldViewport.height + 'px', newHeight + 'px']}, timing);
-  }
-
-  if (currencyChanged || previous.size > body.rows.length) {
-    // Старые строки видны только на время перехода и недоступны скринридеру.
-    const overlay = document.createElement('table');
-    overlay.className = 'rate-table previous-rates';
-    overlay.setAttribute('aria-hidden', 'true');
-    const overlayTop = currencyChanged ? body.getBoundingClientRect().top : oldBody.top;
-    overlay.style.top = (overlayTop - oldViewport.top) + 'px';
-    const outgoing = overlay.createTBody();
-    if (currencyChanged) outgoing.append(...previous.values());
-    else outgoing.append(previous.values().next().value);
-    viewport.append(overlay);
-    if (!currencyChanged) {
-      overlay.animate({transform: ['translateY(0)', `translateY(${-shift}px)`]}, timing);
+  const delta = rates.length - oldCount;
+  const changeFirst = animate && !currencyChanged && delta !== 0;
+  if (delta < 0) {
+    const outgoing = document.createElement('table');
+    outgoing.className = 'rate-table previous-rates';
+    outgoing.setAttribute('aria-hidden', 'true');
+    const tail = outgoing.createTBody();
+    while (body.rows.length > rates.length) {
+      const row = body.rows[changeFirst ? 0 : rates.length];
+      for (const cell of row.cells) {
+        morphs.get(cell).destroy();
+        cell.textContent = cell.dataset.value;
+      }
+      tail.append(row);
     }
-    const exit = currencyChanged
-      ? overlay.animate({opacity: [1, 0]}, timing)
-      : overlay.animate([{opacity: 1}, {opacity: 0, offset: 0.25}, {opacity: 0}], timing);
-    exit.onfinish = () => overlay.remove();
+    if (animate) {
+      const top = changeFirst ? oldBody.top : body.getBoundingClientRect().bottom;
+      outgoing.style.top = (top - before.top) + 'px';
+      viewport.append(outgoing);
+      const exit = outgoing.animate({opacity: [1, 0]}, {...timing, duration: changeFirst ? 75 : 150, fill: 'forwards'});
+      exit.onfinish = () => outgoing.remove();
+    }
   }
-  if (currencyChanged) {
-    body.animate({opacity: [0, 1]}, timing);
-    return;
+  if (changeFirst && delta > 0) body.insertRow(0);
+  for (const [index, [period, fixed, flexible]] of rates.entries()) {
+    const row = body.rows[index] || body.insertRow();
+    if (!row.cells.length) {
+      const term = document.createElement('th');
+      term.scope = 'row';
+      row.append(term);
+      row.insertCell();
+      if (animate) {
+        const start = changeFirst ? 0.75 : 0;
+        row.animate([{opacity: 0}, {opacity: 0, offset: start}, {opacity: 1}], timing);
+      }
+    }
+    const rate = topUp.checked ? flexible : fixed;
+    const value = rate + (atMaturity ? demoMaturityBonus : 0);
+    updateText(row.cells[0], period + ' мес');
+    updateText(row.cells[1], (value < 10 ? '\u2007' : '') + format.format(value) + '%');
   }
-  if (shift) {
+  if (!animate) return;
+  const height = viewport.getBoundingClientRect().height;
+  if (before.height !== height) {
+    viewport.animate({height: [before.height + 'px', height + 'px']}, timing);
+  }
+  if (changeFirst) {
+    const shift = oldBody.bottom - body.getBoundingClientRect().bottom;
     body.animate({transform: [`translateY(${shift}px)`, 'translateY(0)']}, timing);
-  }
-  for (const row of body.rows) {
-    const oldRow = previous.get(row.cells[0].textContent);
-    if (!oldRow) {
-      // Показываем первый месяц, когда под заголовком уже хватает места для цифр.
-      row.animate([{opacity: 0}, {opacity: 0, offset: 0.75}, {opacity: 1}], timing);
-      continue;
-    }
-    const cell = row.cells[1];
-    const oldCell = oldRow.cells[1];
-    if (cell.textContent === oldCell.textContent) continue;
-    const oldValue = document.createElement('span');
-    oldValue.setAttribute('aria-hidden', 'true');
-    oldValue.className = 'previous-value';
-    oldValue.append(...oldCell.childNodes);
-    const value = document.createElement('span');
-    value.append(...cell.childNodes);
-    cell.append(oldValue, value);
-    oldValue.animate({opacity: [1, 0, 0]}, {...fast, fill: 'forwards'}).onfinish = () => oldValue.remove();
-    value.animate({opacity: [0, 0, 1]}, fast);
   }
 }
 
@@ -138,24 +152,28 @@ function render(currencyChanged = false) {
     document.querySelector('#fixed-term').textContent = fixedHint;
     document.querySelector('#flex-term').textContent = flexHint;
   }
+  const rates = (yuan ? yuanRates : monthlyRates).filter(([, , flexible]) =>
+    flexible !== null || (!atMaturity && !(filters && topUp.checked))
+  );
+  if (filters) {
+    updateFilteredRows(rates, atMaturity, currencyChanged);
+    return;
+  }
   const rows = document.createDocumentFragment();
-  for (const [period, fixed, flexible] of (yuan ? yuanRates : monthlyRates)) {
-    const oneMonth = flexible === null;
-    if (oneMonth && (atMaturity || (filters && topUp.checked))) continue;
+  for (const [period, fixed, flexible] of rates) {
     const row = document.createElement('tr');
     const term = document.createElement('th');
     term.scope = 'row';
-    term.textContent = filters ? period + ' мес' : period;
+    term.textContent = period;
     row.append(term);
-    const values = filters ? [topUp.checked ? flexible : fixed] : [fixed, flexible];
-    for (const rate of values) {
+    for (const rate of [fixed, flexible]) {
       const cell = row.insertCell();
       if (rate === null) {
         cell.textContent = '—';
         cell.setAttribute('aria-label', 'Пополняемый вклад на 1 месяц недоступен');
       } else {
         const formatted = format.format(rate + (atMaturity ? demoMaturityBonus : 0));
-        if (centered || filters) {
+        if (centered) {
           const [whole, fraction] = formatted.split(',');
           const integer = document.createElement('span');
           integer.className = 'rate-integer';
@@ -168,7 +186,7 @@ function render(currencyChanged = false) {
     }
     rows.append(row);
   }
-  updateRows(rows, currencyChanged);
+  body.replaceChildren(rows);
 }
 payout.addEventListener('change', () => render());
 render();
