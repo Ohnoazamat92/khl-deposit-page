@@ -99,7 +99,10 @@ h1 {font:500 clamp(30px,3.8vw,44px)/1.12 TSans,Arial,sans-serif;text-align:cente
 .filter-picker [role=listbox] button:is(:hover,:focus-visible) {background:#f2f3f5}
 .filter-picker [role=listbox] button::after {content:"";position:absolute;right:10px;top:12px;width:20px;height:20px}
 .filter-picker [role=listbox] button[aria-selected=true]::after {background:currentColor;mask:url(../assets/check.svg) center/cover no-repeat}
-.topup-filter {position:relative;gap:4px;margin:12px 0 32px}
+.topup-filter {position:relative;gap:4px}
+@media (min-width:701px) {
+  .filtered .rate-filters {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;margin-bottom:32px}
+}
 .topup-filter label {gap:12px;min-height:32px;cursor:pointer}
 .topup-filter input {appearance:none;flex:none;width:48px;height:24px;margin:0;border:0;border-radius:12px;background:radial-gradient(circle at 36px 12px,transparent 3.5px,#00102438 4px 5.5px,transparent 6px) #e8ecf1;cursor:pointer}
 .topup-filter input:checked {background:url(toggle-check.svg) 2px center no-repeat,#ffdd2d}
