@@ -208,7 +208,12 @@ function render(currencyChanged = false, selected = null) {
   const fixedHint = 'Можно пополнять только в первые ' + days + ' дней после открытия';
   const flexHint = 'Можно пополнять весь срок, кроме последних ' + days + ' дней до закрытия';
   if (filters) {
-    document.querySelector('#topup-hint').textContent = topUp.checked ? flexHint : fixedHint;
+    const hint = document.querySelector('#topup-hint');
+    if (!atMaturity && !topUp.checked) {
+      hint.innerText = 'Вклад на 1 месяц можно пополнить только в день открытия.\nВклады от 2 месяцев — в первые 30 дней после открытия';
+    } else {
+      hint.textContent = topUp.checked ? flexHint : fixedHint;
+    }
   } else {
     document.querySelector('#fixed-term').textContent = fixedHint;
     document.querySelector('#flex-term').textContent = flexHint;
