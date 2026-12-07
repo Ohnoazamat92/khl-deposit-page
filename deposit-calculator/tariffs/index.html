@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Процентные ставки по вкладу</title>
-  <link rel="stylesheet" href="tariffs.css?v=b1a5ce5785">
+  <link rel="stylesheet" href="tariffs.css?v=d916e62f79">
 </head>
 <body>
   <header class="site-header page-width">
@@ -29,19 +29,26 @@
       </div>
       <div class="rate-filters" hidden>
         <div class="filter-selects">
-          <div class="frequency-picker">
+          <div class="filter-picker">
             <button type="button" id="payout-filter" value="maturity" aria-haspopup="listbox" aria-expanded="false" aria-controls="frequency-options">Выплата в конце срока</button>
             <div id="frequency-options" role="listbox" aria-label="Когда получать проценты" hidden>
               <button type="button" role="option" tabindex="-1" value="maturity">
                 В конце срока
-                <small hidden>Доступно только для вкладов в рублях</small>
+                <small hidden>Валюта изменится на рубли</small>
               </button>
               <button type="button" role="option" tabindex="-1" value="monthly">Каждый месяц</button>
             </div>
           </div>
-          <label><span class="visually-hidden">Валюта вклада</span>
-            <select id="currency-filter"><option value="RUB">В рублях</option><option value="CNY">В юанях</option></select>
-          </label>
+          <div class="filter-picker">
+            <button type="button" id="currency-filter" value="RUB" aria-haspopup="listbox" aria-expanded="false" aria-controls="currency-options">В рублях</button>
+            <div id="currency-options" role="listbox" aria-label="Валюта вклада" hidden>
+              <button type="button" role="option" tabindex="-1" value="RUB">В рублях</button>
+              <button type="button" role="option" tabindex="-1" value="CNY">
+                В юанях
+                <small hidden>Проценты будут выплачиваться каждый месяц</small>
+              </button>
+            </div>
+          </div>
         </div>
         <div class="topup-filter">
           <label><input id="topup-filter" type="checkbox" role="switch">Пополнять в течение срока</label>
@@ -65,6 +72,6 @@
     </section>
     <a class="open-deposit" href="../?variant=auto">Открыть вклад</a>
   </main>
-  <script type="module" src="tariffs.mjs?v=0bd8d29902"></script>
+  <script type="module" src="tariffs.mjs?v=58935be19f"></script>
 </body>
 </html>
