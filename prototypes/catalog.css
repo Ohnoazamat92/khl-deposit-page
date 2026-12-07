@@ -44,8 +44,6 @@ article { position: relative; container-type: inline-size }
 }
 .mint { background: #d3f2e9 }
 .yellow { background: #ffea92 }
-.blue { background: #d6eaff }
-.violet { background: #e7e3ff }
 .preview img {
   width: 78%;
   background: white;
@@ -53,8 +51,6 @@ article { position: relative; container-type: inline-size }
   border-radius: 5% / 7%;
   box-shadow: 0 14px 36px #23324e21, 0 1px 5px #23324e0a;
 }
-[data-group=khl] .preview { align-items: center; padding-top: 0 }
-[data-group=khl] .preview img { padding: 3.5%; width: 80% }
 .preview.scene { padding: 0; background: #f2f4f7 }
 .scene img { width: 100%; height: 100%; object-fit: cover; padding: 0; border-radius: 0; box-shadow: none }
 h2 { margin: 18px 56px 0 0; font-size: clamp(20px, 2vw, 24px); line-height: 1.2 }
