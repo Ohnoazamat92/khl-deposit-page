@@ -1,6 +1,3 @@
-import {blur} from './vendor/torph-0.2.0/blur.mjs';
-import {TextMorph} from './vendor/torph-0.2.0/index.mjs';
-
 // ТПД 3.0 от 26.11.2026. Ставки ежемесячной выплаты в рублях, % годовых.
 // Интервал, непополняемый вклад, пополняемый вклад. На 1 месяц доступен только непополняемый вклад.
 const monthlyRates = [
@@ -63,11 +60,10 @@ function setupPicker(trigger) {
       setMenuOpen(false);
       trigger.focus({preventScroll: true});
       if (trigger.value === option.value) return;
-      const previousCurrency = currency.value;
       trigger.value = option.value;
       if (option.value === 'CNY') frequency.value = 'monthly';
       if (option.value === 'maturity') currency.value = 'RUB';
-      render(previousCurrency !== currency.value, trigger);
+      render();
     });
   }
   function closeOutside(event) {
@@ -100,100 +96,87 @@ if (filters) {
 const viewport = document.querySelector('.table-viewport');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const timing = {duration: 300, easing: 'cubic-bezier(0.2, 0, 0.4, 0.9)'};
-const morphs = new WeakMap();
-const textOptions = {
-  locale: 'ru-RU',
-  duration: timing.duration,
-  ease: timing.easing,
-  // Для чисел используем тот же Blur, что и для текста, без барабана цифр.
-  plugins: [{...blur({amount: '0.12em', rise: '0.3em', stagger: 0}), claim: () => false}],
-};
+const fade = {duration: 150, easing: timing.easing};
 
 function updateText(cell, text) {
-  let morph = morphs.get(cell);
-  if (!morph) {
-    const element = document.createElement('span');
-    cell.append(element);
-    morph = new TextMorph({element, ...textOptions});
-    morphs.set(cell, morph);
+  if (cell.dataset.value === text) return;
+  const previous = cell.firstElementChild?.firstElementChild;
+  const wrapper = document.createElement('span');
+  wrapper.className = 'text-swap';
+  const current = document.createElement('span');
+  if (centered && cell.tagName === 'TD' && text.endsWith('%')) {
+    const [whole, fraction] = text.slice(0, -1).split(',');
+    const integer = document.createElement('span');
+    integer.className = 'rate-integer';
+    integer.textContent = whole;
+    current.append(integer, fraction ? ',' + fraction + '%' : '%');
+  } else {
+    current.textContent = text;
   }
   cell.dataset.value = text;
-  morph.update(text);
+  wrapper.append(current);
+  cell.replaceChildren(wrapper);
+  if (!previous || reducedMotion.matches) return;
+  previous.getAnimations().forEach(animation => animation.cancel());
+  previous.setAttribute('aria-hidden', 'true');
+  wrapper.append(previous);
+  previous.animate({opacity: [1, 0]}, {...fade, fill: 'forwards'}).onfinish = () => previous.remove();
+  current.animate({opacity: [0, 1]}, fade);
 }
 
-function updateFilteredRows(rates, atMaturity, currencyChanged) {
-  const oldCount = body.rows.length;
-  const animate = oldCount > 0 && !reducedMotion.matches;
-  const before = viewport.getBoundingClientRect();
-  const oldBody = body.getBoundingClientRect();
-  // Torph сам прерывает замену символов. Останавливаем только движение строк.
+function updateRows(rates, atMaturity) {
+  const count = body.rows.length;
+  const animate = count > 0 && !reducedMotion.matches;
+  const before = viewport.getBoundingClientRect().height;
   viewport.getAnimations().forEach(animation => animation.cancel());
-  body.getAnimations().forEach(animation => animation.cancel());
   viewport.querySelector('.previous-rates')?.remove();
-
-  const delta = rates.length - oldCount;
-  const changeFirst = animate && !currencyChanged && delta !== 0;
-  if (delta < 0) {
+  if (count > rates.length) {
     const outgoing = document.createElement('table');
     outgoing.className = 'rate-table previous-rates';
     outgoing.setAttribute('aria-hidden', 'true');
     const tail = outgoing.createTBody();
-    while (body.rows.length > rates.length) {
-      const row = body.rows[changeFirst ? 0 : rates.length];
-      for (const cell of row.cells) {
-        morphs.get(cell).destroy();
-        cell.textContent = cell.dataset.value;
-      }
-      tail.append(row);
-    }
+    while (body.rows.length > rates.length) tail.append(body.rows[rates.length]);
     if (animate) {
-      const top = changeFirst ? oldBody.top : body.getBoundingClientRect().bottom;
-      outgoing.style.top = (top - before.top) + 'px';
+      outgoing.style.top = viewport.getBoundingClientRect().height + 'px';
       viewport.append(outgoing);
-      const exit = outgoing.animate({opacity: [1, 0]}, {...timing, duration: changeFirst ? 75 : 150, fill: 'forwards'});
-      exit.onfinish = () => outgoing.remove();
+      outgoing.animate({opacity: [1, 0]}, fade).onfinish = () => outgoing.remove();
     }
   }
-  if (changeFirst && delta > 0) body.insertRow(0);
   for (const [index, [period, fixed, flexible]] of rates.entries()) {
     const row = body.rows[index] || body.insertRow();
+    const values = filters ? [topUp.checked ? flexible : fixed] : [fixed, flexible];
     if (!row.cells.length) {
       const term = document.createElement('th');
       term.scope = 'row';
       row.append(term);
-      row.insertCell();
-      if (animate) {
-        const start = changeFirst ? 0.75 : 0;
-        row.animate([{opacity: 0}, {opacity: 0, offset: start}, {opacity: 1}], timing);
-      }
+      for (const value of values) row.insertCell();
+      if (animate) row.animate({opacity: [0, 1]}, fade);
     }
-    const rate = topUp.checked ? flexible : fixed;
-    const value = rate + (atMaturity ? demoMaturityBonus : 0);
-    updateText(row.cells[0], period + ' мес');
-    updateText(row.cells[1], (value < 10 ? '\u2007' : '') + format.format(value) + '%');
+    updateText(row.cells[0], filters ? period + ' мес' : period);
+    values.forEach((rate, i) => {
+      const cell = row.cells[i + 1];
+      if (rate === null) {
+        cell.setAttribute('aria-label', 'Пополняемый вклад на 1 месяц недоступен');
+        updateText(cell, '—');
+      } else {
+        cell.removeAttribute('aria-label');
+        const value = rate + (atMaturity ? demoMaturityBonus : 0);
+        updateText(cell, (filters && value < 10 ? '\u2007' : '') + format.format(value) + '%');
+      }
+    });
   }
-  if (!animate) return;
   const height = viewport.getBoundingClientRect().height;
-  if (before.height !== height) {
-    viewport.animate({height: [before.height + 'px', height + 'px']}, timing);
-  }
-  if (changeFirst) {
-    const shift = oldBody.bottom - body.getBoundingClientRect().bottom;
-    body.animate({transform: [`translateY(${shift}px)`, 'translateY(0)']}, timing);
+  if (animate && before !== height) {
+    viewport.animate({height: [before + 'px', height + 'px']}, timing);
   }
 }
 
-function render(currencyChanged = false, selected = null) {
+function render() {
   const yuan = filters && currency.value === 'CNY';
   if (filters) {
     for (const trigger of [frequency, currency]) {
       const label = filterLabels[trigger.value];
-      if (trigger === selected || !selected && !trigger.dataset.value) {
-        morphs.get(trigger)?.destroy();
-        morphs.delete(trigger);
-        trigger.replaceChildren();
-      }
-      if (trigger.dataset.value !== label) updateText(trigger, label);
+      updateText(trigger, label);
       trigger.setAttribute('aria-label', label);
       for (const option of trigger.parentElement.querySelectorAll('[role="option"]')) {
         option.setAttribute('aria-selected', String(option.value === trigger.value));
@@ -213,44 +196,13 @@ function render(currencyChanged = false, selected = null) {
       hint.textContent = topUp.checked ? flexHint : fixedHint;
     }
   } else {
-    document.querySelector('#fixed-term').textContent = fixedHint;
-    document.querySelector('#flex-term').textContent = flexHint;
+    updateText(document.querySelector('#fixed-term'), fixedHint);
+    updateText(document.querySelector('#flex-term'), flexHint);
   }
   const rates = (yuan ? yuanRates : monthlyRates).filter(([, , flexible]) =>
     flexible !== null || (!atMaturity && !(filters && topUp.checked))
   );
-  if (filters) {
-    updateFilteredRows(rates, atMaturity, currencyChanged);
-    return;
-  }
-  const rows = document.createDocumentFragment();
-  for (const [period, fixed, flexible] of rates) {
-    const row = document.createElement('tr');
-    const term = document.createElement('th');
-    term.scope = 'row';
-    term.textContent = period;
-    row.append(term);
-    for (const rate of [fixed, flexible]) {
-      const cell = row.insertCell();
-      if (rate === null) {
-        cell.textContent = '—';
-        cell.setAttribute('aria-label', 'Пополняемый вклад на 1 месяц недоступен');
-      } else {
-        const formatted = format.format(rate + (atMaturity ? demoMaturityBonus : 0));
-        if (centered) {
-          const [whole, fraction] = formatted.split(',');
-          const integer = document.createElement('span');
-          integer.className = 'rate-integer';
-          integer.textContent = whole;
-          cell.append(integer, fraction ? ',' + fraction + '%' : '%');
-        } else {
-          cell.textContent = formatted + '%';
-        }
-      }
-    }
-    rows.append(row);
-  }
-  body.replaceChildren(rows);
+  updateRows(rates, atMaturity);
 }
 payout.addEventListener('change', () => render());
 render();
