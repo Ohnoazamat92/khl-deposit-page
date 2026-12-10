@@ -95,12 +95,22 @@ if (filters) {
 
 const viewport = document.querySelector('.table-viewport');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const timing = {duration: 300, easing: 'cubic-bezier(0.2, 0, 0.4, 0.9)'};
-const fade = {duration: 150, easing: timing.easing};
+const fade = {duration: 300, easing: 'cubic-bezier(0.2, 0, 0.4, 0.9)'};
+const expand = fade;
+const collapse = {duration: 150, easing: 'cubic-bezier(0.2, 0, 1, 1)'};
 
-function updateText(cell, text) {
+function updateText(cell, text, enterDelay = fade.duration) {
   if (cell.dataset.value === text) return;
-  const previous = cell.firstElementChild?.firstElementChild;
+  const layers = Array.from(cell.firstElementChild?.children || []);
+  // При повторном выборе продолжаем с текста, который сейчас виден.
+  const visible = layers.map(layer => ({layer, opacity: Number(getComputedStyle(layer).opacity)}))
+    .sort((a, b) => b.opacity - a.opacity)[0];
+  for (const layer of layers) {
+    for (const animation of layer.getAnimations()) {
+      animation.onfinish = null;
+      animation.cancel();
+    }
+  }
   const wrapper = document.createElement('span');
   wrapper.className = 'text-swap';
   const current = document.createElement('span');
@@ -116,12 +126,12 @@ function updateText(cell, text) {
   cell.dataset.value = text;
   wrapper.append(current);
   cell.replaceChildren(wrapper);
-  if (!previous || reducedMotion.matches) return;
-  previous.getAnimations().forEach(animation => animation.cancel());
+  if (!visible || reducedMotion.matches) return;
+  const previous = visible.layer;
   previous.setAttribute('aria-hidden', 'true');
   wrapper.append(previous);
-  previous.animate({opacity: [1, 0]}, {...fade, fill: 'forwards'}).onfinish = () => previous.remove();
-  current.animate({opacity: [0, 1]}, fade);
+  previous.animate({opacity: [visible.opacity, 0]}, {...fade, fill: 'forwards'}).onfinish = () => previous.remove();
+  current.animate({opacity: [0, 1]}, {...fade, delay: enterDelay, fill: 'backwards'});
 }
 
 function updateRows(rates, atMaturity) {
@@ -130,6 +140,11 @@ function updateRows(rates, atMaturity) {
   const before = viewport.getBoundingClientRect().height;
   viewport.getAnimations().forEach(animation => animation.cancel());
   viewport.querySelector('.previous-rates')?.remove();
+  const naturalHeight = viewport.getBoundingClientRect().height;
+  let resize;
+  if (rates.length > count || (rates.length === count && naturalHeight > before)) resize = expand;
+  if (rates.length < count || (rates.length === count && naturalHeight < before)) resize = collapse;
+  const enterDelay = fade.duration + (resize?.duration || 0);
   if (count > rates.length) {
     const outgoing = document.createElement('table');
     outgoing.className = 'rate-table previous-rates';
@@ -150,24 +165,26 @@ function updateRows(rates, atMaturity) {
       term.scope = 'row';
       row.append(term);
       for (const value of values) row.insertCell();
-      if (animate) row.animate({opacity: [0, 1]}, fade);
+      if (animate) row.animate({opacity: [0, 1]}, {...fade, delay: enterDelay, fill: 'backwards'});
     }
-    updateText(row.cells[0], filters ? period + ' мес' : period);
+    updateText(row.cells[0], filters ? period + ' мес' : period, enterDelay);
     values.forEach((rate, i) => {
       const cell = row.cells[i + 1];
       if (rate === null) {
         cell.setAttribute('aria-label', 'Пополняемый вклад на 1 месяц недоступен');
-        updateText(cell, '—');
+        updateText(cell, '—', enterDelay);
       } else {
         cell.removeAttribute('aria-label');
         const value = rate + (atMaturity ? demoMaturityBonus : 0);
-        updateText(cell, (filters && value < 10 ? '\u2007' : '') + format.format(value) + '%');
+        updateText(cell, (filters && value < 10 ? '\u2007' : '') + format.format(value) + '%', enterDelay);
       }
     });
   }
   const height = viewport.getBoundingClientRect().height;
   if (animate && before !== height) {
-    viewport.animate({height: [before + 'px', height + 'px']}, timing);
+    viewport.animate({height: [before + 'px', height + 'px']}, {
+      ...(height > before ? expand : collapse), delay: fade.duration, fill: 'backwards',
+    });
   }
 }
 
